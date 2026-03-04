@@ -1,0 +1,74 @@
+# ─── Node.js ───────────────────────────────────────────────────
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.npm
+.yarn-integrity
+
+# ─── Build outputs ─────────────────────────────────────────────
+dist/
+build/
+.vite/
+*.tsbuildinfo
+
+# ─── Environment & Secrets ─────────────────────────────────────
+.env
+.env.local
+.env.*.local
+.env.production
+*.pem
+*.key
+*.crt
+
+# ─── Terraform ─────────────────────────────────────────────────
+**/.terraform/
+**/.terraform.lock.hcl
+*.tfstate
+*.tfstate.backup
+*.tfstate.*.backup
+terraform.tfvars
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+crash.log
+crash.*.log
+
+# ─── Ansible ───────────────────────────────────────────────────
+*.retry
+ansible/inventory.ini
+ansible/.vault_pass
+
+# ─── Kubernetes ────────────────────────────────────────────────
+kubeconfig
+kubeconfig.yaml
+*.kubeconfig
+k8s/secrets.yaml
+
+# ─── Docker ────────────────────────────────────────────────────
+.dockerenv
+
+# ─── OS ────────────────────────────────────────────────────────
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+Thumbs.db
+desktop.ini
+
+# ─── IDE ───────────────────────────────────────────────────────
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# ─── Logs ──────────────────────────────────────────────────────
+logs/
+*.log
+
+# ─── Tests ─────────────────────────────────────────────────────
+coverage/
+.nyc_output/
