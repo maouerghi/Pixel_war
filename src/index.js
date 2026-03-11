@@ -109,3 +109,68 @@ router.post('/pixel', async (req, res, next) => {
     next(error);
   }
 });
+
+
+
+// ============================================================
+// DELETE /api/pixel - Supprimer un pixel 
+// ============================================================
+
+router.delete('/pixel', async (req, res, next) => {
+  try {
+    const { x, y } = req.body;
+    
+    if (x === undefined || y === undefined) {
+      return res.status(400).json({
+        error: 'Missing x or y parameter'
+      });
+    }
+    
+    const key = `${x}:${y}`;
+    
+    console.log(` Deleting pixel ${key}`);
+    const deleted = await redisClient.hDel('grid', key);
+    
+    if (deleted === 0) {
+      return res.status(404).json({
+        error: 'Pixel not found'
+      });
+    }
+    
+    console.log(` Pixel deleted`);
+    
+    res.json({
+      success: true,
+      deleted: true,
+      timestamp: new Date().toISOString()
+    });
+  } catch (error) {
+    console.error(' Error deleting pixel:', error);
+    next(error);
+  }
+});
+
+// ============================================================
+// POST /api/clear - Vider la grille (admin)
+// ============================================================
+
+router.post('/clear', async (req, res, next) => {
+  try {
+    console.log(' Clearing grid...');
+    
+    await redisClient.del('grid');
+    
+    console.log(' Grid cleared');
+    
+    res.json({
+      success: true,
+      message: 'Grid cleared',
+      timestamp: new Date().toISOString()
+    });
+  } catch (error) {
+    console.error(' Error clearing grid:', error);
+    next(error);
+  }
+});
+
+module.exports = router;
