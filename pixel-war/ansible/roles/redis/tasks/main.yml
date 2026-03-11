@@ -1,0 +1,28 @@
+---
+- name: Installer Redis
+  apt:
+    name: redis-server
+    state: present
+    update_cache: yes
+  become: yes
+
+- name: Bind sur IP privee uniquement
+  lineinfile:
+    path: /etc/redis/redis.conf
+    regexp: '^bind '
+    line: "bind {{ ansible_host }} 127.0.0.1"
+  become: yes
+
+- name: Activer AOF persistence
+  lineinfile:
+    path: /etc/redis/redis.conf
+    regexp: '^appendonly '
+    line: 'appendonly yes'
+  become: yes
+
+- name: Demarrer Redis
+  service:
+    name: redis-server
+    state: restarted
+    enabled: yes
+  become: yes

@@ -1,0 +1,13 @@
+---
+- name: Installer k3s worker et joindre le cluster
+  shell: |
+    curl -sfL https://get.k3s.io | \
+      K3S_URL=https://{{ hostvars[groups['master'][0]]['ansible_host'] }}:6443 \
+      K3S_TOKEN={{ hostvars[groups['master'][0]]['k3s_node_token'] }} sh -
+  become: yes
+  args:
+    creates: /usr/local/bin/k3s
+
+- name: Attendre que le worker soit actif
+  pause:
+    seconds: 15
