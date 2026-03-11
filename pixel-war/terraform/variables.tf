@@ -8,10 +8,14 @@ variable "project_name" {
   type        = string
   default     = "pixel-war"
 }
-variable "instance_type" {
-  description = "Type d'instance EC2"
-  type        = string
-  default     = "t3.micro"
+variable "instance_type_k3s" {
+  type    = string
+  default = "t3.small"
+}
+
+variable "instance_type_redis" {
+  type    = string
+  default = "t3.small"
 }
 variable "ssh_public_key_path" {
   description = "Chemin vers la clé publique SSH"

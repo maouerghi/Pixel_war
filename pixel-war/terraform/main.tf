@@ -170,7 +170,7 @@ resource "aws_security_group" "bastion" {
 
 resource "aws_instance" "master" {
   ami                    = data.aws_ami.ubuntu.id
-  instance_type          = var.instance_type
+  instance_type          = var.instance_type_k3s
   subnet_id              = aws_subnet.private_k3s.id
   vpc_security_group_ids = [aws_security_group.k3s.id]
   key_name               = aws_key_pair.pixel_war.key_name
@@ -189,7 +189,7 @@ resource "aws_instance" "master" {
 }
 resource "aws_instance" "worker" {
   ami                    = data.aws_ami.ubuntu.id
-  instance_type          = var.instance_type
+  instance_type          = var.instance_type_k3s
   subnet_id              = aws_subnet.private_k3s.id
   vpc_security_group_ids = [aws_security_group.k3s.id]
   key_name               = aws_key_pair.pixel_war.key_name
@@ -208,7 +208,7 @@ resource "aws_instance" "worker" {
 }
 resource "aws_instance" "worker2" {
   ami                    = data.aws_ami.ubuntu.id
-  instance_type          = var.instance_type
+  instance_type          = var.instance_type_k3s
   subnet_id              = aws_subnet.private_k3s.id
   vpc_security_group_ids = [aws_security_group.k3s.id]
   key_name               = aws_key_pair.pixel_war.key_name
@@ -227,7 +227,7 @@ resource "aws_instance" "worker2" {
 }
 resource "aws_instance" "redis" {
   ami                    = data.aws_ami.ubuntu.id
-  instance_type          = var.instance_type
+  instance_type          = var.instance_type_redis
   subnet_id              = aws_subnet.private_db.id
   vpc_security_group_ids = [aws_security_group.redis.id]
   key_name               = aws_key_pair.pixel_war.key_name
@@ -248,7 +248,7 @@ resource "aws_instance" "redis" {
 resource "aws_instance" "bastion" {
   ami                    = data.aws_ami.ubuntu.id
   instance_type          = "t3.micro"
-  subnet_id              = aws_subnet.public_a.id   # public !
+  subnet_id              = aws_subnet.public_a.id 
   vpc_security_group_ids = [aws_security_group.bastion.id]
   key_name               = aws_key_pair.pixel_war.key_name
 
