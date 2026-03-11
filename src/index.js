@@ -1,176 +1,107 @@
+require('dotenv').config();
 const express = require('express');
-const router = express.Router();
-const redisClient = require('../redis');
-const { broadcastPixelUpdate } = require('./events');
+const cors = require('cors');
 
-// ============================================================
-// GET /api/pixels - Récupérer tous les pixels
-// ============================================================
+const redisClient = require('./redis');
+const pixelRoutes = require('./routes/pixels');
+const eventsRoutes = require('./routes/events');
 
-router.get('/pixels', async (req, res, next) => {
-  try {
-    console.log(' Fetching all pixels from Redis...');
-    
-    // Get all pixels from Redis hash named 'grid'
-    const pixels = await redisClient.hGetAll('grid');
-    
-    // Convert from Redis format { "x:y": "color" } to array
-    const pixelArray = Object.entries(pixels).map(([key, color]) => {
-      const [x, y] = key.split(':').map(Number);
-      return { x, y, color };
-    });
-    
-    console.log(` Found ${pixelArray.length} pixels`);
-    
-    res.json({
-      success: true,
-      pixels: pixelArray,
-      count: pixelArray.length,
-      timestamp: new Date().toISOString()
-    });
-  } catch (error) {
-    console.error(' Error fetching pixels:', error);
-    next(error);
-  }
+const app = express();
+const PORT = process.env.PORT || 3000;
+
+// Middleware
+app.use(cors({
+  origin: '*',
+  methods: ['GET', 'POST', 'OPTIONS'],
+  credentials: false
+}));
+
+app.use(express.json({ limit: '10kb' }));
+app.use(express.urlencoded({ extended: true, limit: '10kb' }));
+
+// Request logging
+app.use((req, res, next) => {
+  const timestamp = new Date().toISOString();
+  console.log(`[${timestamp}] ${req.method} ${req.path}`);
+  
+  const start = Date.now();
+  res.on('finish', () => {
+    const duration = Date.now() - start;
+    console.log(`[${timestamp}] ${req.method} ${req.path} - ${res.statusCode} (${duration}ms)`);
+  });
+  
+  next();
 });
 
-
-// ============================================================
-// POST /api/pixel - Définir un pixel
-// ============================================================
-
-router.post('/pixel', async (req, res, next) => {
-  try {
-    const { x, y, color } = req.body;
-    
-    // Validation
-    if (x === undefined || x === null) {
-      return res.status(400).json({
-        error: 'Missing parameter: x',
-        received: req.body
-      });
-    }
-    
-    if (y === undefined || y === null) {
-      return res.status(400).json({
-        error: 'Missing parameter: y',
-        received: req.body
-      });
-    }
-    
-    if (!color) {
-      return res.status(400).json({
-        error: 'Missing parameter: color',
-        received: req.body
-      });
-    }
-    
-    // Validate color format (hex)
-    if (!/^#[0-9A-F]{6}$/i.test(color)) {
-      return res.status(400).json({
-        error: 'Invalid color format. Expected hex color (e.g., #FF0000)',
-        received: color
-      });
-    }
-    
-    // Validate coordinates
-    if (!Number.isInteger(x) || !Number.isInteger(y)) {
-      return res.status(400).json({
-        error: 'x and y must be integers',
-        received: { x, y }
-      });
-    }
-    
-    if (x < 0 || y < 0 || x >= 50 || y >= 50) {
-      return res.status(400).json({
-        error: 'Coordinates out of bounds. Expected 0-49 for both x and y',
-        received: { x, y }
-      });
-    }
-    
-    const key = `${x}:${y}`;
-    
-    // HSET is atomic in Redis (no race conditions)
-    console.log(` Setting pixel ${key} = ${color}`);
-    await redisClient.hSet('grid', key, color);
-    
-    // Broadcast to all connected SSE clients
-    broadcastPixelUpdate({ x, y, color });
-    
-    console.log(` Pixel set successfully`);
-    
-    res.status(201).json({
-      success: true,
-      pixel: { x, y, color },
-      timestamp: new Date().toISOString()
-    });
-  } catch (error) {
-    console.error(' Error setting pixel:', error);
-    next(error);
-  }
+// Health check
+app.get('/health', (req, res) => {
+  res.json({
+    status: 'ok',
+    uptime: process.uptime(),
+    timestamp: new Date().toISOString(),
+    environment: process.env.NODE_ENV || 'development'
+  });
 });
 
+// API Routes
+app.use('/api', pixelRoutes);
+app.get('/api/events', eventsRoutes.handleSSE);
 
-
-// ============================================================
-// DELETE /api/pixel - Supprimer un pixel 
-// ============================================================
-
-router.delete('/pixel', async (req, res, next) => {
-  try {
-    const { x, y } = req.body;
-    
-    if (x === undefined || y === undefined) {
-      return res.status(400).json({
-        error: 'Missing x or y parameter'
-      });
-    }
-    
-    const key = `${x}:${y}`;
-    
-    console.log(` Deleting pixel ${key}`);
-    const deleted = await redisClient.hDel('grid', key);
-    
-    if (deleted === 0) {
-      return res.status(404).json({
-        error: 'Pixel not found'
-      });
-    }
-    
-    console.log(` Pixel deleted`);
-    
-    res.json({
-      success: true,
-      deleted: true,
-      timestamp: new Date().toISOString()
-    });
-  } catch (error) {
-    console.error(' Error deleting pixel:', error);
-    next(error);
-  }
+// 404 Handler
+app.use((req, res) => {
+  res.status(404).json({
+    error: 'Not Found',
+    path: req.path,
+    method: req.method
+  });
 });
 
-// ============================================================
-// POST /api/clear - Vider la grille (admin)
-// ============================================================
-
-router.post('/clear', async (req, res, next) => {
-  try {
-    console.log(' Clearing grid...');
-    
-    await redisClient.del('grid');
-    
-    console.log(' Grid cleared');
-    
-    res.json({
-      success: true,
-      message: 'Grid cleared',
-      timestamp: new Date().toISOString()
-    });
-  } catch (error) {
-    console.error(' Error clearing grid:', error);
-    next(error);
-  }
+// Error Handler
+app.use((err, req, res, next) => {
+  console.error(' Error:', err);
+  
+  const status = err.status || 500;
+  const message = err.message || 'Internal Server Error';
+  
+  res.status(status).json({
+    error: message,
+    status: status,
+    timestamp: new Date().toISOString()
+  });
 });
 
-module.exports = router;
+const server = app.listen(PORT, () => {
+  console.log(`
+╔════════════════════════════════════════╗
+║     🚀 Pixel War Backend Server       ║
+╚════════════════════════════════════════╝
+
+Server running on http://localhost:${PORT}
+ Health check: http://localhost:${PORT}/health
+API: http://localhost:${PORT}/api/
+ SSE Events: http://localhost:${PORT}/api/events
+
+Environment: ${process.env.NODE_ENV || 'development'}
+Redis: ${process.env.REDIS_URL || 'redis://localhost:6379'}
+
+ Ready to receive connections!
+  `);
+});
+
+process.on('SIGINT', async () => {
+  console.log('\n\n Shutting down gracefully...');
+  
+  server.close(async () => {
+    console.log(' Server closed');
+    await redisClient.quit();
+    console.log(' Redis connection closed');
+    process.exit(0);
+  });
+  
+  setTimeout(() => {
+    console.error(' Forced shutdown');
+    process.exit(1);
+  }, 10000);
+});
+
+module.exports = app;
