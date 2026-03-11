@@ -11,6 +11,13 @@
 
 - name: Installation k3s workers
   hosts: workers
+  vars:
+    k3s_node_token: "{{ hostvars[groups['master'][0]]['k3s_node_token'] }}"
+  pre_tasks:
+    - name: Verifier que le token master est disponible
+      assert:
+        that: hostvars[groups['master'][0]]['k3s_node_token'] is defined
+        fail_msg: "Le token k3s du master n'est pas disponible."
   roles:
     - k3s-worker
 
@@ -18,3 +25,27 @@
   hosts: redis
   roles:
     - redis
+
+- name: Deploy nginx ingress controller (apres workers)
+  hosts: master
+  become: yes
+  environment:
+    KUBECONFIG: /etc/rancher/k3s/k3s.yaml
+  tasks:
+    - name: Attendre que les workers soient Ready
+      shell: kubectl get nodes | grep -c Ready
+      register: ready_nodes
+      until: ready_nodes.stdout | int >= 3
+      retries: 15
+      delay: 20
+
+    - name: Installer nginx ingress controller
+      shell: |
+        kubectl apply -f https://raw.githubusercontent.com/kubernetes/ingress-nginx/controller-v1.10.1/deploy/static/provider/cloud/deploy.yaml
+      args:
+        creates: /tmp/nginx-ingress-installed
+
+    - name: Marquer nginx ingress comme installe
+      file:
+        path: /tmp/nginx-ingress-installed
+        state: touch
