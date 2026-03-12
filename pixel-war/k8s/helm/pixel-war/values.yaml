@@ -41,7 +41,7 @@ namespace: pixel-war
 
 # Registry Gitlab : 
 registry:
-  username: "<wiem_bembli>"
+  username: "wiem_bembli"
   token: "glpat-iCPEVM1vapfL6MTpTeTqZW86MQp1Omt6dTVyCw.01.12145xclt"
 
 # image Pull secrets : 
