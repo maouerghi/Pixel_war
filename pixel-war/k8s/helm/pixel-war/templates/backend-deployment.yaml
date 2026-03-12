@@ -2,12 +2,12 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: backend
-  namespace: pixel-war
+  namespace: {{ .Values.namespace }}
   labels:
     app: pixel-war
     tier: backend
 spec:
-  replicas: 2
+  replicas: {{ .Values.backend.replicas }}
   selector:
     matchLabels:
       app: backend
@@ -19,28 +19,28 @@ spec:
     spec:
       containers:
         - name: backend
-          image: mayssaou/pixel-war-backend:latest
+          image: "{{ .Values.backend.image }}:{{ .Values.backend.tag }}"
           ports:
-            - containerPort: 3000
+            - containerPort: {{ .Values.backend.port }}
           envFrom:
             - secretRef:
                 name: pixel-war-secret
           readinessProbe:
             httpGet:
               path: /health
-              port: 3000
+              port: {{ .Values.backend.port }}
             initialDelaySeconds: 5
             periodSeconds: 10
           livenessProbe:
             httpGet:
               path: /health
-              port: 3000
+              port: {{ .Values.backend.port }}
             initialDelaySeconds: 15
             periodSeconds: 20
           resources:
             requests:
-              memory: "128Mi"
-              cpu: "100m"
+              memory: "{{ .Values.backend.resources.requests.memory }}"
+              cpu: "{{ .Values.backend.resources.requests.cpu }}"
             limits:
-              memory: "256Mi"
-              cpu: "250m"
+              memory: "{{ .Values.backend.resources.limits.memory }}"
+              cpu: "{{ .Values.backend.resources.limits.cpu }}"

@@ -1,0 +1,40 @@
+# Frontend
+frontend:
+  image: wiem885/pixel-war-frontend
+  tag: latest
+  replicas: 2
+  resources:
+    requests:
+      memory: "64Mi"
+      cpu: "50m"
+    limits:
+      memory: "128Mi"
+      cpu: "100m"
+
+# Backend
+backend:
+  image: mayssaou/pixel-war-backend
+  tag: latest
+  replicas: 2
+  port: 3000
+  resources:
+    requests:
+      memory: "128Mi"
+      cpu: "100m"
+    limits:
+      memory: "256Mi"
+      cpu: "250m"
+
+# Redis
+redis:
+  privateIp: "10.0.3.174"
+  port: 6379
+
+#Ingress
+ingress:
+  className: nginx
+  proxyReadTimeout: "3600"
+  proxySendTimeout: "3600"
+
+#Namespace
+namespace: pixel-war

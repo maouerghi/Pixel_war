@@ -2,7 +2,7 @@ apiVersion: v1
 kind: Service
 metadata:
   name: frontend-service
-  namespace: pixel-war
+  namespace: {{ .Values.namespace }}
   labels:
     app: pixel-war
     tier: frontend

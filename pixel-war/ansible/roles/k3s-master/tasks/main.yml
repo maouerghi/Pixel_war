@@ -38,3 +38,23 @@
     path: ../kubeconfig.yaml
     regexp: 'https://127.0.0.1:6443'
     replace: "https://{{ ansible_host }}:6443"
+
+- name: Installer Helm
+  shell: curl https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash
+  become: yes
+  args:
+    creates: /usr/local/bin/helm
+
+- name: Configurer KUBECONFIG pour ubuntu
+  lineinfile:
+    path: /home/ubuntu/.bashrc
+    line: 'export KUBECONFIG=/etc/rancher/k3s/k3s.yaml'
+    state: present
+  become: yes
+
+- name: Configurer KUBECONFIG pour root
+  lineinfile:
+    path: /root/.bashrc
+    line: 'export KUBECONFIG=/etc/rancher/k3s/k3s.yaml'
+    state: present
+  become: yes
