@@ -17,6 +17,8 @@ spec:
         app: frontend
         tier: frontend
     spec:
+      imagePullSecrets:
+        - name: gitlab-registry
       containers:
         - name: frontend
           image: "{{ .Values.frontend.image }}:{{ .Values.frontend.tag }}"

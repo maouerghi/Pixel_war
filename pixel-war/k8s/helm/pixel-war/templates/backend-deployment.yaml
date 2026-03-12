@@ -17,6 +17,8 @@ spec:
         app: backend
         tier: backend
     spec:
+      imagePullSecrets:
+        - name: gitlab-registry
       containers:
         - name: backend
           image: "{{ .Values.backend.image }}:{{ .Values.backend.tag }}"

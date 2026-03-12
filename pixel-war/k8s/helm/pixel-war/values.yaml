@@ -1,6 +1,6 @@
 # Frontend
 frontend:
-  image: wiem885/pixel-war-frontend
+  image: registry.gitlab.com/wiem_bembli/pixel_war/frontend
   tag: latest
   replicas: 2
   resources:
@@ -13,7 +13,7 @@ frontend:
 
 # Backend
 backend:
-  image: mayssaou/pixel-war-backend
+  image: registry.gitlab.com/wiem_bembli/pixel_war/backend
   tag: latest
   replicas: 2
   port: 3000
@@ -38,3 +38,12 @@ ingress:
 
 #Namespace
 namespace: pixel-war
+
+# Registry Gitlab : 
+registry:
+  username: "<wiem_bembli>"
+  token: "glpat-iCPEVM1vapfL6MTpTeTqZW86MQp1Omt6dTVyCw.01.12145xclt"
+
+# image Pull secrets : 
+imagePullSecrets:
+  - name: gitlab-registry
