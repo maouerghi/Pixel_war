@@ -39,9 +39,15 @@
       retries: 15
       delay: 20
 
-    - name: Installer nginx ingress controller
+    - name: Installer nginx ingress controller avec NodePort fixe
       shell: |
-        kubectl apply -f https://raw.githubusercontent.com/kubernetes/ingress-nginx/controller-v1.10.1/deploy/static/provider/cloud/deploy.yaml
+        helm upgrade --install ingress-nginx ingress-nginx \
+          --repo https://kubernetes.github.io/ingress-nginx \
+          --namespace ingress-nginx \
+          --create-namespace \
+          --set controller.service.type=NodePort \
+          --set controller.service.nodePorts.http=31267 \
+          --set controller.service.nodePorts.https=31268
       args:
         creates: /tmp/nginx-ingress-installed
 
@@ -49,3 +55,68 @@
       file:
         path: /tmp/nginx-ingress-installed
         state: touch
+
+- name: Deploy monitoring stack
+  hosts: master
+  become: yes
+  environment:
+    KUBECONFIG: /etc/rancher/k3s/k3s.yaml
+  tasks:
+    - name: Ajouter repo prometheus-community
+      shell: helm repo add prometheus-community https://prometheus-community.github.io/helm-charts
+      ignore_errors: yes
+
+    - name: Mettre a jour les repos Helm
+      shell: helm repo update
+
+    - name: Installer kube-prometheus-stack
+      shell: |
+        helm upgrade --install monitoring prometheus-community/kube-prometheus-stack \
+          --namespace monitoring \
+          --create-namespace \
+          --set grafana.service.type=NodePort \
+          --set grafana.service.nodePort=32000
+      args:
+        creates: /tmp/monitoring-installed
+
+    - name: Marquer monitoring comme installe
+      file:
+        path: /tmp/monitoring-installed
+        state: touch
+- name: Deploy ArgoCD
+  hosts: master
+  become: yes
+  environment:
+    KUBECONFIG: /etc/rancher/k3s/k3s.yaml
+  tasks:
+    - name: Creer namespace argocd
+      shell: kubectl create namespace argocd --dry-run=client -o yaml | kubectl apply -f -
+
+    - name: Installer ArgoCD
+      shell: |
+        kubectl apply -n argocd --server-side --force-conflicts \
+          -f https://raw.githubusercontent.com/argoproj/argo-cd/stable/manifests/install.yaml
+      args:
+        creates: /tmp/argocd-installed
+
+    - name: Marquer argocd comme installe
+      file:
+        path: /tmp/argocd-installed
+        state: touch
+
+    - name: Desactiver TLS ArgoCD
+      shell: |
+        kubectl patch configmap argocd-cmd-params-cm -n argocd \
+          --type merge \
+          -p '{"data":{"server.insecure":"true"}}'
+
+    - name: Exposer ArgoCD via NodePort 32001
+      shell: |
+        kubectl patch svc argocd-server -n argocd \
+          -p '{"spec":{"type":"NodePort","ports":[{"port":80,"targetPort":8080,"nodePort":32001,"protocol":"TCP"}]}}'
+
+    - name: Restart ArgoCD server apres config
+      shell: kubectl rollout restart deployment argocd-server -n argocd
+
+    - name: Attendre ArgoCD ready
+      shell: kubectl rollout status deployment argocd-server -n argocd --timeout=120s

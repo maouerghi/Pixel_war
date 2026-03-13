@@ -58,7 +58,21 @@ resource "aws_security_group" "alb" {
     protocol    = "tcp"
     cidr_blocks = ["0.0.0.0/0"]
   }
-
+  #  allowing access to port 3000 for monitoring use 
+  ingress {
+    description = "Grafana depuis internet"
+    from_port   = 3000
+    to_port     = 3000
+    protocol    = "tcp"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+  ingress {
+    description = "ArgoCD depuis internet"
+    from_port   = 4000
+    to_port     = 4000
+    protocol    = "tcp"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
   ingress {
     description = "HTTPS depuis internet"
     from_port   = 443
@@ -97,6 +111,29 @@ resource "aws_security_group" "k3s" {
     description     = "HTTPS depuis ALB"
     from_port       = 443
     to_port         = 443
+    protocol        = "tcp"
+    security_groups = [aws_security_group.alb.id]
+  }
+    # allow access  port 32000 from ALB
+  ingress {
+    description     = "Grafana NodePort depuis ALB"
+    from_port       = 32000
+    to_port         = 32000
+    protocol        = "tcp"
+    security_groups = [aws_security_group.alb.id]
+  }
+
+  ingress {
+    description     = "NodePort nginx ingress depuis ALB"
+    from_port       = 31267
+    to_port         = 31267
+    protocol        = "tcp"
+    security_groups = [aws_security_group.alb.id]
+  }
+    ingress {
+    description     = "ArgoCD ingress depuis ALB"
+    from_port       = 32001
+    to_port         = 32001
     protocol        = "tcp"
     security_groups = [aws_security_group.alb.id]
   }
@@ -314,7 +351,7 @@ resource "aws_lb" "main" {
 
 resource "aws_lb_target_group" "k3s" {
   name     = "${var.project_name}-tg"
-  port     = 80
+  port     = 31267
   protocol = "HTTP"
   vpc_id   = aws_vpc.main.id
 
@@ -325,27 +362,105 @@ resource "aws_lb_target_group" "k3s" {
     unhealthy_threshold = 2
     interval            = 30
     timeout             = 5
+    port                = "31267"
   }
 
   tags = { Name = "${var.project_name}-tg" }
 }
+# Adding grafana target group : 
+resource "aws_lb_target_group" "grafana" {
+  name     = "${var.project_name}-tg-grafana"
+  port     = 32000
+  protocol = "HTTP"
+  vpc_id   = aws_vpc.main.id
 
+  health_check {
+    path                = "/api/health"
+    protocol            = "HTTP"
+    port                = "32000"
+    healthy_threshold   = 2
+    unhealthy_threshold = 2
+    interval            = 30
+    timeout             = 5
+  }
+
+  tags = { Name = "${var.project_name}-tg-grafana" }
+}
+
+# Adding ArgoCD target group : 
+
+resource "aws_lb_target_group" "argocd" {
+  name     = "${var.project_name}-tg-argocd"
+  port     = 32001
+  protocol = "HTTP"
+  vpc_id   = aws_vpc.main.id
+
+  health_check {
+    path                = "/"
+    protocol            = "HTTP"
+    healthy_threshold   = 2
+    unhealthy_threshold = 2
+    interval            = 30
+    timeout             = 5
+    port                = "32001"
+  }
+
+  tags = { Name = "${var.project_name}-tg-argocd" }
+}
 resource "aws_lb_target_group_attachment" "master" {
   target_group_arn = aws_lb_target_group.k3s.arn
   target_id        = aws_instance.master.id
-  port             = 80
+  port             =  31267
 }
 
 resource "aws_lb_target_group_attachment" "worker" {
   target_group_arn = aws_lb_target_group.k3s.arn
   target_id        = aws_instance.worker.id
-  port             = 80
+  port             =  31267
 }
 
 resource "aws_lb_target_group_attachment" "worker2" {
   target_group_arn = aws_lb_target_group.k3s.arn
   target_id        = aws_instance.worker2.id
-  port             = 80
+  port             =  31267
+}
+# attachement target groups of grafana : 
+resource "aws_lb_target_group_attachment" "grafana_master" {
+  target_group_arn = aws_lb_target_group.grafana.arn
+  target_id        = aws_instance.master.id
+  port             = 32000
+}
+
+resource "aws_lb_target_group_attachment" "grafana_worker" {
+  target_group_arn = aws_lb_target_group.grafana.arn
+  target_id        = aws_instance.worker.id
+  port             = 32000
+}
+
+resource "aws_lb_target_group_attachment" "grafana_worker2" {
+  target_group_arn = aws_lb_target_group.grafana.arn
+  target_id        = aws_instance.worker2.id
+  port             = 32000
+}
+
+# argocd target groups attachement : 
+
+resource "aws_lb_target_group_attachment" "argocd_master" {
+  target_group_arn = aws_lb_target_group.argocd.arn
+  target_id        = aws_instance.master.id
+  port             = 32001
+}
+
+resource "aws_lb_target_group_attachment" "argocd_worker" {
+  target_group_arn = aws_lb_target_group.argocd.arn
+  target_id        = aws_instance.worker.id
+  port             = 32001
+}
+
+resource "aws_lb_target_group_attachment" "argocd_worker2" {
+  target_group_arn = aws_lb_target_group.argocd.arn
+  target_id        = aws_instance.worker2.id
+  port             = 32001
 }
 
 resource "aws_lb_listener" "http" {
@@ -356,5 +471,28 @@ resource "aws_lb_listener" "http" {
   default_action {
     type             = "forward"
     target_group_arn = aws_lb_target_group.k3s.arn
+  }
+}
+
+# Listner for grafana:
+resource "aws_lb_listener" "grafana" {
+  load_balancer_arn = aws_lb.main.arn
+  port              = 3000
+  protocol          = "HTTP"
+
+  default_action {
+    type             = "forward"
+    target_group_arn = aws_lb_target_group.grafana.arn
+  }
+}
+# Listner for argocd:
+resource "aws_lb_listener" "argocd" {
+  load_balancer_arn = aws_lb.main.arn
+  port              = 4000
+  protocol          = "HTTP"
+
+  default_action {
+    type             = "forward"
+    target_group_arn = aws_lb_target_group.argocd.arn
   }
 }

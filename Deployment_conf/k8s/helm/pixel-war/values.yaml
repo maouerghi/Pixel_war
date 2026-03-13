@@ -27,7 +27,7 @@ backend:
 
 # Redis
 redis:
-  privateIp: "10.0.3.174"
+  privateIp: "10.0.3.68"
   port: 6379
 
 #Ingress
