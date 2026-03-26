@@ -1,7 +1,7 @@
 # Frontend
 frontend:
   image: registry.gitlab.com/wiem_bembli/pixel_war/frontend
-  tag: v1.0.0
+  tag: latest
   replicas: 2
   resources:
     requests:
@@ -14,7 +14,7 @@ frontend:
 # Backend
 backend:
   image: registry.gitlab.com/wiem_bembli/pixel_war/backend
-  tag: v1.0.0
+  tag: latest
   replicas: 3
   port: 3000
   resources:
