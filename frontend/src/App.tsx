@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useMemo } from 'react';
 import PixelGrid from './components/PixelGrid';
 import ColorPicker from './components/ColorPicker';
 import SSEListener from './components/SSEListener';
@@ -11,14 +11,12 @@ export default function App() {
   const [pixels, setPixels] = useState<string[][]>(
     Array(GRID_SIZE).fill(null).map(() => Array(GRID_SIZE).fill('#FFFFFF'))
   );
-  const [pixelCount, setPixelCount] = useState(0);
   const [connected, setConnected] = useState(false);
   const [lastPlaced, setLastPlaced] = useState<{x: number, y: number} | null>(null);
 
-  useEffect(() => {
-    const count = pixels.flat().filter(c => c !== '#FFFFFF' && c !== '#ffffff').length;
-    setPixelCount(count);
-  }, [pixels]);
+  const pixelCount = useMemo(() =>
+    pixels.flat().filter(c => c !== '#FFFFFF' && c !== '#ffffff').length
+  , [pixels]);
 
   const handlePixelClick = (x: number, y: number) => {
     setPixels(prev => {
@@ -55,7 +53,6 @@ export default function App() {
 
   return (
     <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
-      {/* Header */}
       <header style={{
         padding: '16px 32px',
         borderBottom: '1px solid var(--border)',
@@ -97,7 +94,6 @@ export default function App() {
         </div>
       </header>
 
-      {/* Main */}
       <main style={{
         flex: 1,
         display: 'flex',
@@ -106,7 +102,6 @@ export default function App() {
         alignItems: 'flex-start',
         justifyContent: 'center',
       }}>
-        {/* Canvas */}
         <div style={{
           background: 'var(--surface)',
           border: '1px solid var(--border)',
@@ -117,7 +112,6 @@ export default function App() {
           <PixelGrid pixels={pixels} onPixelClick={handlePixelClick} />
         </div>
 
-        {/* Sidebar */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', minWidth: '200px' }}>
           <ColorPicker color={color} onColorChange={setColor} />
 

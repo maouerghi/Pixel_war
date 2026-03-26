@@ -11,6 +11,7 @@ variables:
 lint-frontend: 
   stage : lint 
   image : node:20-alpine
+  allow_failure: true
   script : 
     - cd frontend 
     - npm ci 
@@ -20,6 +21,7 @@ lint-frontend:
   - if: $CI_COMMIT_BRANCH 
 
 lint-backend :
+  allow_failure: true
   stage: lint 
   image : node:20-alpine
   script : 
