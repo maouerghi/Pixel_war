@@ -5,6 +5,7 @@ stages :
   - docker
   - security
   - deploy
+  - release
 
 variables: 
   FRONTEND_IMAGE: $CI_REGISTRY_IMAGE/frontend
