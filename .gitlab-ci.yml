@@ -1,0 +1,82 @@
+stages :
+  - lint
+  - test 
+  - build 
+
+variables: 
+  FRONTEND_IMAGE: $CI_REGISTRY_IMAGE/frontend
+  BACKEND_IMAGE: $CI_REGISTRY_IMAGE/backend
+
+# Lints : 
+lint-frontend: 
+  stage : lint 
+  image : node:20-alpine
+  script : 
+    - cd frontend 
+    - npm ci 
+    - npx eslint src/ --ext .js,.jsx,.ts,.tsx
+  rules:
+  - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+  - if: $CI_COMMIT_BRANCH 
+
+lint-backend :
+  stage: lint 
+  image : node:20-alpine
+  script : 
+    - cd backend 
+    - npm ci 
+    - npx eslint src/
+  rules:
+  - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+  - if: $CI_COMMIT_BRANCH 
+
+# Tests : 
+
+test-backend:
+  stage: test
+  image: node:20-alpine
+  script:
+    - cd backend
+    - npm ci
+    - npm test
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH
+
+test-frontend:
+  stage: test
+  image: node:20-alpine
+  script:
+    - cd frontend
+    - npm ci
+    - npm run test
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH
+
+# Builds : 
+
+build-frontend:
+  stage: build
+  image: node:20-alpine
+  script:
+    - cd frontend
+    - npm ci
+    - npm run build
+  artifacts:
+    paths:
+      - frontend/dist/
+    expire_in: 1 hour
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH
+ 
+build-backend:
+  stage: build
+  image: node:20-alpine
+  script:
+    - cd backend
+    - npm ci
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH
