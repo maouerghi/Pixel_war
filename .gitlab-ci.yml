@@ -24,6 +24,7 @@ lint-backend :
   image : node:20-alpine
   script : 
     - cd backend 
+    - npm install --save-dev @eslint/js eslint globals
     - npm ci 
     - npx eslint src/
   rules:
