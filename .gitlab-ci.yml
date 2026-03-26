@@ -94,13 +94,6 @@ build-backend:
     - docker:24-dind
   before_script:
     - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
-  script: 
-    - |
-      if [ -n "$CI_COMMIT_TAG" ]; then
-        TAG=$CI_COMMIT_TAG
-      else
-        TAG=latest
-      fi
   rules:
     - if: $CI_COMMIT_BRANCH == "main"
     - if: $CI_COMMIT_TAG
@@ -108,6 +101,7 @@ build-backend:
 docker-frontend:
   extends: .docker-build
   script:
+    - TAG=${CI_COMMIT_TAG:-latest}
     - docker build -t $FRONTEND_IMAGE:$TAG frontend/
     - docker push $FRONTEND_IMAGE:$TAG
     - |
@@ -119,6 +113,7 @@ docker-frontend:
 docker-backend:
   extends: .docker-build
   script:
+    - TAG=${CI_COMMIT_TAG:-latest}
     - docker build -t $BACKEND_IMAGE:$TAG backend/
     - docker push $BACKEND_IMAGE:$TAG
     - |
