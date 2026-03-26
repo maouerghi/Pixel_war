@@ -176,3 +176,25 @@ deploy:
   rules:
     - if: $CI_COMMIT_BRANCH == "main"
     - if: $CI_COMMIT_TAG
+
+# release : 
+
+release:
+  stage: release
+  image: registry.gitlab.com/gitlab-org/release-cli:latest
+  script:
+    - echo "Creating release $CI_COMMIT_TAG"
+  release:
+    tag_name: $CI_COMMIT_TAG
+    name: "Release $CI_COMMIT_TAG"
+    description: |
+      ## Changes in $CI_COMMIT_TAG
+      $CI_COMMIT_MESSAGE
+    assets:
+      links:
+        - name: "Frontend Image"
+          url: "https://registry.gitlab.com/wiem_bembli/pixel_war/frontend:$CI_COMMIT_TAG"
+        - name: "Backend Image"
+          url: "https://registry.gitlab.com/wiem_bembli/pixel_war/backend:$CI_COMMIT_TAG"
+  rules:
+    - if: $CI_COMMIT_TAG
