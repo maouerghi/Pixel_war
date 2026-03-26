@@ -9,6 +9,7 @@ stages :
 variables: 
   FRONTEND_IMAGE: $CI_REGISTRY_IMAGE/frontend
   BACKEND_IMAGE: $CI_REGISTRY_IMAGE/backend
+  HELM_VALUES: Deployment_conf/k8s/helm/pixel-war/values.yaml
 
 # Lints : 
 lint-frontend: 
