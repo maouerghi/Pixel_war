@@ -171,7 +171,7 @@ deploy:
       cd repo
       sed -i "s|tag:.*|tag: $TAG|g" $HELM_VALUES
       git add $HELM_VALUES
-      git commit -m "ci: update image tag to $TAG [skip ci]"
+      git diff --cached --quiet && echo "Nothing to commit" || git commit -m "ci: update image tag to $TAG [skip ci]"
       git push
   rules:
     - if: $CI_COMMIT_BRANCH == "main"
